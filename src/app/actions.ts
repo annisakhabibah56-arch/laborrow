@@ -1,5 +1,4 @@
 'use server';
-
 import { z } from 'zod';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
@@ -28,6 +27,13 @@ function normalizeRole(role?: string | null): 'admin' | 'petugas' | 'guru' | 'si
   if (r === 'guru') return 'guru';
   return 'siswa';
 }
+
+const ROLE_LABELS: Record<'admin' | 'petugas' | 'guru' | 'siswa', string> = {
+  admin: 'Admin',
+  petugas: 'Petugas Lab',
+  guru: 'Guru',
+  siswa: 'Murid',
+};
 
 function isGuruTik(user: { role?: string; email?: string; class_name?: string; name?: string }): boolean {
   if (normalizeRole(user.role) !== 'guru') return false;
@@ -191,10 +197,8 @@ export async function mutate(kind: string, form: FormData) {
   const id = typeof raw.id === 'string' && raw.id ? uuid.safeParse(raw.id) : null;
   if (id && !id.success) return { error: 'ID tidak valid.' };
   const recordId = id?.success ? id.data : null;
-
   try {
     let result: { error: { code?: string; message?: string } | null; data?: unknown } = { error: null };
-
     if (kind === 'inventory') {
       const data = inventory.parse(raw);
       result = await client.rpc('save_inventory', { p_id: recordId, p_data: data });
@@ -316,7 +320,6 @@ export async function mutate(kind: string, form: FormData) {
       const labInfo = (targetSched as { laboratories?: { name?: string; type?: string; laboratory_code?: string } })?.laboratories;
       const isOwner = targetSched.user_id === user.id;
       const isManager = canManageLab(user, labInfo);
-
       if (data.status === 'cancelled' && isOwner && targetSched.status === 'Pending') {
         result = await writer.from('schedules').update({ status: 'cancelled' }).eq('id', recordId);
       } else if (data.status === 'completed' && (isOwner || isManager) && targetSched.status === 'scheduled') {
@@ -330,7 +333,6 @@ export async function mutate(kind: string, form: FormData) {
         }
         result = await writer.from('schedules').update({ status: data.status }).eq('id', recordId);
       }
-
       if (!result.error) {
         const labName = labInfo?.name || 'Laboratorium';
         const statusTitle =
@@ -349,13 +351,11 @@ export async function mutate(kind: string, form: FormData) {
               : data.status === 'cancelled'
                 ? `Jadwal ruang ${labName} untuk kelas ${targetSched.class_name || '—'} (${targetSched.activity_name}) telah dibatalkan.`
                 : `Sesi pemakaian ruang ${labName} (${targetSched.activity_name}) telah ditandai selesai.`;
-
         await writer
           .from('notifications')
           .update({ title: statusTitle, message: statusMsg })
           .eq('type', 'schedule')
           .eq('reference_id', recordId);
-
         if (!isOwner && targetSched.user_id) {
           await writer.from('notifications').insert({
             user_id: targetSched.user_id,
@@ -396,11 +396,9 @@ export async function mutate(kind: string, form: FormData) {
         evidenceList.length > 1
           ? JSON.stringify(evidenceList)
           : evidenceList[0] || '';
-
       if (data.status === 'Borrowed' && evidenceList.length === 0 && normalizeRole(user.role) === 'siswa') {
         return { error: 'Bukti foto pengambilan alat wajib dilampirkan (minimal 1 foto).' };
       }
-
       if (data.status === 'Return Requested' || data.status === 'Returned') {
         const isDirectReturnByStaff = data.status === 'Returned' && evidenceList.length > 0;
         if (data.status === 'Return Requested' && evidenceList.length === 0) {
@@ -417,7 +415,6 @@ export async function mutate(kind: string, form: FormData) {
         ]
           .filter(Boolean)
           .join(' · ');
-
         if (isDirectReturnByStaff) {
           const { data: currentBorrow } = await writer
             .from('borrowings')
@@ -434,7 +431,6 @@ export async function mutate(kind: string, form: FormData) {
             });
           }
         }
-
         result = await client.rpc('transition_borrowing', {
           p_id: data.borrowing_id,
           p_status: data.status,
@@ -442,7 +438,6 @@ export async function mutate(kind: string, form: FormData) {
           p_condition: selectedCondition,
           p_evidence: storedEvidence || null,
         });
-
         if (!result.error) {
           if (storedEvidence) {
             const { data: latestLog } = await writer
@@ -460,7 +455,6 @@ export async function mutate(kind: string, form: FormData) {
                 .eq('id', latestLog.id);
             }
           }
-
           const { data: existingReturn } = await writer
             .from('returns')
             .select('id, evidence_image, notes')
@@ -472,7 +466,6 @@ export async function mutate(kind: string, form: FormData) {
             mergedPaths.length > 1
               ? JSON.stringify(mergedPaths)
               : mergedPaths[0] || null;
-
           if (existingReturn) {
             const mergedNote =
               existingReturn.notes && combinedNote && existingReturn.notes !== combinedNote
@@ -496,7 +489,6 @@ export async function mutate(kind: string, form: FormData) {
               notes: combinedNote || 'Pengembalian dengan bukti foto',
             });
           }
-
           const { data: borrowingInfo } = await writer
             .from('borrowings')
             .select('user_id, borrowing_code, borrowing_details(inventory_id, quantity)')
@@ -504,7 +496,6 @@ export async function mutate(kind: string, form: FormData) {
             .single();
           const borrowCode = (borrowingInfo as { borrowing_code?: string })?.borrowing_code || data.borrowing_id;
           const borrowerId = (borrowingInfo as { user_id?: string })?.user_id;
-
           if (borrowerId && borrowerId !== user.id) {
             await writer.from('notifications').insert({
               user_id: borrowerId,
@@ -515,7 +506,6 @@ export async function mutate(kind: string, form: FormData) {
               is_read: false,
             });
           }
-
           if (selectedCondition !== 'Baik' && selectedCondition !== 'Perlu Pemeriksaan') {
             const details =
               (borrowingInfo as { borrowing_details?: Array<{ inventory_id: string; quantity: number }> })
@@ -734,9 +724,7 @@ export async function mutate(kind: string, form: FormData) {
           : await client.from(key).insert(payload);
       }
     } else return { error: 'Tindakan tidak dikenali.' };
-
     if (result.error) return { error: safeMessage(result.error) };
-
     revalidatePath('/', 'layout');
     revalidatePath('/school-map');
     revalidatePath('/app/school-map');
@@ -751,7 +739,6 @@ export async function mutate(kind: string, form: FormData) {
     revalidatePath('/app/users');
     revalidatePath('/app/notifications');
     revalidatePath('/app/dashboard');
-
     return {
       success: true,
       message:
@@ -778,6 +765,12 @@ export async function authAction(kind: string, form: FormData) {
   const email = String(form.get('email') || '').trim();
   const password = String(form.get('password') || '');
   const className = String(form.get('class_name') || '').trim();
+  const requestedRoleRaw = String(
+    form.get('role') || form.get('selected_role') || form.get('login_role') || form.get('as_role') || ''
+  )
+    .trim()
+    .toLowerCase();
+
   if (kind !== 'reset' && !z.email().safeParse(email).success) return { error: 'Email tidak valid.' };
   if (kind !== 'forgot' && password.length < 6) return { error: 'Password minimal 6 karakter.' };
   const origin = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
@@ -816,7 +809,6 @@ export async function authAction(kind: string, form: FormData) {
     result = await client.auth.resetPasswordForEmail(email, { redirectTo: origin + '/auth/callback?next=/reset-password' });
   else if (kind === 'reset') result = await client.auth.updateUser({ password });
   else return { error: 'Permintaan tidak valid.' };
-
   if (result.error)
     return {
       error:
@@ -824,7 +816,6 @@ export async function authAction(kind: string, form: FormData) {
           ? 'Email atau password tidak sesuai, atau akun belum diverifikasi.'
           : result.error.message || 'Permintaan belum berhasil. Periksa isian dan coba kembali.',
     };
-
   if (kind === 'login') {
     const {
       data: { user: loggedInUser },
@@ -847,11 +838,22 @@ export async function authAction(kind: string, form: FormData) {
         await client.auth.signOut();
         return { error: 'Akun Anda sedang dinonaktifkan oleh Admin. Hubungi administrator sekolah.' };
       }
+
+      // Validasi pilihan role pada form login (Admin / Petugas / Guru / Murid)
+      const actualRole = normalizeRole(prof?.role || inferred?.role);
+      if (requestedRoleRaw && ['admin', 'petugas', 'laboran', 'guru', 'siswa', 'murid'].includes(requestedRoleRaw)) {
+        const expectedRole = normalizeRole(requestedRoleRaw);
+        if (actualRole !== expectedRole) {
+          await client.auth.signOut();
+          return {
+            error: `Akses ditolak: Akun ini terdaftar sebagai ${ROLE_LABELS[actualRole]}, sehingga tidak dapat masuk melalui menu login ${ROLE_LABELS[expectedRole]}.`,
+          };
+        }
+      }
     }
     revalidatePath('/', 'layout');
     redirect('/app/dashboard');
   }
-
   return {
     success: true,
     message:

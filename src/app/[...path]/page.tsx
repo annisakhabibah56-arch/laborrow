@@ -45,8 +45,14 @@ export default async function Page(props: Props) {
   let content: React.ReactNode;
 
   if (['admin', 'guru', 'murid', 'siswa'].includes(section)) {
+    const u = await requireUser();
     const targetRole = section === 'murid' ? 'siswa' : section;
-    await requireUser([targetRole]);
+    const rawRole = String(u.role || '').toLowerCase();
+    const normalizedUserRole =
+      rawRole === 'murid' ? 'siswa' : rawRole === 'laboran' ? 'petugas' : rawRole;
+    if (normalizedUserRole !== targetRole) {
+      redirect('/app/dashboard?denied=1');
+    }
     redirect('/app/' + (path[1] || 'dashboard'));
   }
 
@@ -55,19 +61,26 @@ export default async function Page(props: Props) {
     const s = path[1] || 'dashboard';
     if (s === 'draft' || s === 'explorer') redirect('/app/inventory');
     if (s === 'settings') redirect('/app/dashboard');
+
     const m = menu.find((m) => m.slug === s);
-    if (!m) notFound();
+    if (!m) {
+      redirect('/app/dashboard?denied=1');
+    }
+
     const rawRole = String(u.role || '').toLowerCase();
     const normalizedUserRole =
       rawRole === 'murid' ? 'siswa' : rawRole === 'laboran' ? 'petugas' : rawRole;
     const isBorrowingDetail = s === 'borrowings' && Boolean(path[2]);
+
     if (!isBorrowingDetail && !m.roles.includes(normalizedUserRole)) {
-      redirect('/app/dashboard');
+      redirect('/app/dashboard?denied=1');
     }
+
     if ('managerOnly' in m && m.managerOnly && !isHistoryManager(u)) {
       if (s === 'borrowings' && !path[2]) redirect('/app/returns');
-      if (s !== 'borrowings') redirect('/app/dashboard');
+      if (s !== 'borrowings') redirect('/app/dashboard?denied=1');
     }
+
     if (s === 'queue') {
       content = (
         <QueuePage
@@ -76,7 +89,20 @@ export default async function Page(props: Props) {
         />
       );
     } else if (s === 'dashboard') {
-      content = <Dashboard user={u} />;
+      content = (
+        <>
+          {params.denied === '1' && (
+            <div className="notice danger">
+              <strong>Akses ditolak</strong>
+              <p>
+                Akun Anda ({roleDisplay[normalizedUserRole] || u.role}) tidak memiliki izin untuk membuka halaman
+                khusus Admin / Pengelola tersebut.
+              </p>
+            </div>
+          )}
+          <Dashboard user={u} />
+        </>
+      );
     } else if (s === 'inventory' && !params.new && !params.edit) {
       content = <Catalog params={params} user={u} />;
     } else if (s === 'book-lab') {

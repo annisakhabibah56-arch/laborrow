@@ -1,5 +1,4 @@
 'use client';
-
 import { useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
@@ -228,11 +227,9 @@ function buildOrthogonalPathPoints(nodes: Array<{ id: string; x: number; y: numb
   const endNode = nodes[nodes.length - 1];
   const startAnchor = ROOM_DOOR_ANCHORS[startNode.id];
   const endAnchor = ROOM_DOOR_ANCHORS[endNode.id];
-
   if (nodes.length === 1) {
     return startAnchor ? [{ x: startAnchor.doorX, y: startAnchor.doorY }] : [{ x: startNode.x, y: startNode.y }];
   }
-
   if (startAnchor && endAnchor) {
     if (MIPA_TOP_ROOMS.has(startNode.id) && LABKOM_ROOMS.has(endNode.id)) {
       return [
@@ -255,7 +252,6 @@ function buildOrthogonalPathPoints(nodes: Array<{ id: string; x: number; y: numb
       ];
     }
   }
-
   const waypoints: Array<{ x: number; y: number }> = [];
   if (startAnchor) {
     waypoints.push({ x: startAnchor.doorX, y: startAnchor.doorY });
@@ -271,14 +267,12 @@ function buildOrthogonalPathPoints(nodes: Array<{ id: string; x: number; y: numb
   } else {
     waypoints.push(snapCorridorToOpenAisle(startNode));
   }
-
   for (let i = 1; i < nodes.length - 1; i++) {
     const mid = nodes[i];
     if (mid.id.startsWith('COR_') || mid.id.startsWith('corridor_')) {
       waypoints.push(snapCorridorToOpenAisle(mid));
     }
   }
-
   if (endAnchor) {
     if (endNode.id === 'X1' || endNode.id === 'X2' || endNode.id === 'X3' || endNode.id === 'X4') {
       waypoints.push({ x: 626, y: 665 });
@@ -295,7 +289,6 @@ function buildOrthogonalPathPoints(nodes: Array<{ id: string; x: number; y: numb
   } else {
     waypoints.push(snapCorridorToOpenAisle(endNode));
   }
-
   const ortho: Array<{ x: number; y: number }> = [waypoints[0]];
   for (let i = 0; i < waypoints.length - 1; i++) {
     const a = waypoints[i];
@@ -317,7 +310,6 @@ function buildOrthogonalPathPoints(nodes: Array<{ id: string; x: number; y: numb
     }
     ortho.push(b);
   }
-
   const deduped = ortho.filter(
     (pt, idx) => idx === 0 || pt.x !== ortho[idx - 1].x || pt.y !== ortho[idx - 1].y
   );
@@ -353,7 +345,6 @@ function computeRouteBetweenIds(
   const eNode = mapAnyIdToMapDataNode(endId);
   const res = algorithm === 'bfs' ? bfsShortestPath(sNode, eNode) : dijkstraShortestPath(sNode, eNode);
   if (!res.path || res.path.length === 0 || !Number.isFinite(res.totalDistance)) return null;
-
   const mappedPath: GraphVertexNode[] = res.path.map((n, idx) => {
     if (idx === 0 && ROOM_DOOR_ANCHORS[startId]) {
       return { id: startId, x: n.x, y: n.y, label: startId };
@@ -363,10 +354,8 @@ function computeRouteBetweenIds(
     }
     return { id: n.id, x: n.x, y: n.y, label: n.label };
   });
-
   const orthoPts = buildOrthogonalPathPoints(mappedPath);
   const exactDistance = orthoPts.length >= 2 ? computePolylineTotalPixels(orthoPts) : res.totalDistance;
-
   return {
     path: mappedPath,
     totalDistance: exactDistance,
@@ -403,7 +392,6 @@ export function SchoolMap({
 }) {
   const bookableLabs = labs.filter((l) => l.laboratory_code !== 'SRV');
   const initialLab = bookableLabs.find((l) => (l.id || l.laboratory_code) === selected) || bookableLabs[0];
-
   const [active, setActive] = useState(initialLab);
   const [zoom, setZoom] = useState(selected ? 1.15 : 1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
@@ -637,15 +625,12 @@ export function SchoolMap({
         occupiedCodes.add(l.laboratory_code.toUpperCase());
       }
     }
-
     const startNode = mapAnyIdToMapDataNode(startVertexId);
     const best = findNearestAvailableLab(startNode, bookableLabs, occupiedCodes, algorithm);
-
     if (!best) {
       setNearestLabMessage('Semua laboratorium sedang terpakai atau dalam perbaikan.');
       return;
     }
-
     setEndVertexId(best.lab.laboratory_code);
     setActive(best.lab);
     setShowNavPath(true);
@@ -661,18 +646,21 @@ export function SchoolMap({
   const inUseCount = bookableLabs.length - readyCount;
 
   const isClassBlinking = (classId?: string) => Boolean(classId && activeBorrowerClassKeys.has(classId));
+
   const getClassroomFill = (classId?: string, defaultFill = '#ffffff') => {
     if (!classId) return defaultFill;
-    if (startVertexId === classId || endVertexId === classId) return '#dbeafe';
+    if (startVertexId === classId || endVertexId === classId) return '#ffedd5';
     if (isClassBlinking(classId)) return '#ffedd5';
     return defaultFill;
   };
+
   const getClassroomStroke = (classId?: string, defaultStroke = '#94a3b8') => {
     if (!classId) return defaultStroke;
-    if (startVertexId === classId || endVertexId === classId) return '#2563eb';
+    if (startVertexId === classId || endVertexId === classId) return '#ea580c';
     if (isClassBlinking(classId)) return '#ea580c';
     return defaultStroke;
   };
+
   const getClassroomStrokeWidth = (classId?: string, defaultWidth = '1.2') => {
     if (!classId) return defaultWidth;
     if (startVertexId === classId || endVertexId === classId || isClassBlinking(classId)) return '2.4';
@@ -680,7 +668,48 @@ export function SchoolMap({
   };
 
   return (
-    <div className="map-layout" style={{ gridTemplateColumns: 'minmax(0, 1fr) 375px', gap: '22px' }}>
+    <div className="map-layout laborrow-map-responsive">
+      <style>{`
+        .laborrow-map-responsive {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) 375px;
+          gap: 22px;
+          align-items: start;
+          width: 100%;
+        }
+        .laborrow-map-viewport {
+          background: radial-gradient(circle at top, #18181b 0%, #090d16 100%);
+          height: 820px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          position: relative;
+          padding: 20px;
+          overflow: hidden;
+        }
+        .laborrow-map-canvas {
+          max-width: 580px;
+          width: 100%;
+          aspect-ratio: 800 / 1120;
+        }
+        @media (max-width: 960px) {
+          .laborrow-map-responsive {
+            grid-template-columns: minmax(0, 1fr) !important;
+            gap: 16px !important;
+          }
+          .laborrow-map-viewport {
+            height: auto !important;
+            min-height: 430px !important;
+            max-height: none !important;
+            padding: 12px !important;
+          }
+          .laborrow-map-canvas {
+            max-width: 100% !important;
+            width: 100% !important;
+          }
+        }
+      `}</style>
+
       <div
         className="map-panel card"
         style={{
@@ -688,6 +717,8 @@ export function SchoolMap({
           overflow: 'hidden',
           boxShadow: '0 10px 30px rgba(9, 13, 22, 0.08)',
           border: '1px solid #fed7aa',
+          width: '100%',
+          minWidth: 0,
         }}
       >
         <div
@@ -800,7 +831,7 @@ export function SchoolMap({
         {mapClickTarget !== 'none' && (
           <div
             style={{
-              background: mapClickTarget === 'start' ? '#16a34a' : '#2563eb',
+              background: mapClickTarget === 'start' ? '#16a34a' : '#ea580c',
               color: '#ffffff',
               padding: '8px 16px',
               fontSize: '12.5px',
@@ -834,15 +865,7 @@ export function SchoolMap({
         )}
 
         <div
-          className="map-viewport"
-          style={{
-            background: 'radial-gradient(circle at top, #18181b 0%, #090d16 100%)',
-            height: '820px',
-            alignItems: 'center',
-            justifyContent: 'center',
-            position: 'relative',
-            padding: '20px',
-          }}
+          className="map-viewport laborrow-map-viewport"
           onPointerDown={(e) => {
             if (edit) return;
             drag.current = { x: e.clientX, y: e.clientY, px: pan.x, py: pan.y };
@@ -857,11 +880,8 @@ export function SchoolMap({
           onPointerCancel={() => (drag.current = null)}
         >
           <div
-            className="map-image"
+            className="map-image laborrow-map-canvas"
             style={{
-              maxWidth: '580px',
-              width: '100%',
-              aspectRatio: '800 / 1120',
               transform: `translate(${pan.x}px,${pan.y}px) scale(${zoom})`,
               transformOrigin: '50% 50%',
             }}
@@ -878,8 +898,9 @@ export function SchoolMap({
             <svg
               viewBox="0 0 800 1120"
               style={{
+                display: 'block',
                 width: '100%',
-                height: '100%',
+                height: 'auto',
                 background: '#f4f6f9',
                 borderRadius: '14px',
                 border: '2px solid #f97316',
@@ -945,13 +966,11 @@ export function SchoolMap({
                   <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#ea580c" />
                 </marker>
                 <marker id="navArrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                  <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#2563eb" />
+                  <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#f97316" />
                 </marker>
               </defs>
-
               <rect width="800" height="1120" fill="#eef2f6" />
               <rect x="16" y="10" width="768" height="1100" rx="10" fill="#f8fafc" stroke="#cbd5e1" strokeWidth="1.5" />
-
               {/* ZONA 1: BAGIAN ATAS */}
               <g filter="url(#bldgShadow)">
                 <rect x="26" y="16" width="748" height="176" rx="6" fill="#ffffff" stroke="#cbd5e1" strokeWidth="1.5" />
@@ -981,28 +1000,23 @@ export function SchoolMap({
                 <text x="125" y="114" textAnchor="middle" fontSize="11" fontWeight="800" fill="#115e59">MASJID</text>
                 <text x="125" y="129" textAnchor="middle" fontSize="10.5" fontWeight="700" fill="#0f766e">BAITURRAHMAN</text>
               </g>
-
               <rect x="224" y="18" width="82" height="60" rx="4" fill="#f1f5f9" stroke="#94a3b8" strokeWidth="1.5" />
               <text x="265" y="45" textAnchor="middle" fontSize="10" fontWeight="750" fill="#334155">GRAHA</text>
               <text x="265" y="59" textAnchor="middle" fontSize="10" fontWeight="750" fill="#334155">AULA</text>
-
               <rect x="314" y="18" width="314" height="32" rx="4" fill="#e2e8f0" stroke="#94a3b8" strokeWidth="1.5" />
               <text x="471" y="38" textAnchor="middle" fontSize="10" fontWeight="750" fill="#334155" letterSpacing="0.08em">PARKIR UTARA</text>
               <rect x="314" y="52" width="314" height="28" rx="3" fill="#f1f5f9" stroke="#cbd5e1" strokeWidth="1.2" />
               <line x1="324" y1="66" x2="618" y2="66" stroke="#cbd5e1" strokeWidth="1" strokeDasharray="6 6" />
               <text x="471" y="70" textAnchor="middle" fontSize="9.5" fontWeight="600" fill="#64748b">AREA PARKIR</text>
-
               <rect x="310" y="84" width="230" height="104" rx="4" fill="url(#courtGrad)" stroke="#7dd3fc" strokeWidth="1.5" />
               <rect x="322" y="94" width="206" height="84" rx="2" fill="none" stroke="#ffffff" strokeWidth="1.5" opacity="0.8" />
               <circle cx="425" cy="136" r="14" fill="none" stroke="#ffffff" strokeWidth="1.5" opacity="0.8" />
               <text x="425" y="133" textAnchor="middle" fontSize="10.5" fontWeight="800" fill="#0369a1">LAPANGAN</text>
               <text x="425" y="147" textAnchor="middle" fontSize="10.5" fontWeight="800" fill="#0369a1">UPACARA</text>
-
               <rect x="544" y="84" width="86" height="104" rx="4" fill="#dcfce7" stroke="#86efac" strokeWidth="1.5" />
               <line x1="548" y1="136" x2="626" y2="136" stroke="#ffffff" strokeWidth="2" strokeDasharray="4 3" />
               <text x="587" y="128" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="#15803d">LAPANGAN</text>
               <text x="587" y="148" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="#15803d">VOLI</text>
-
               <rect x="634" y="18" width="92" height="170" rx="4" fill="url(#basketGrad)" stroke="#fdba74" strokeWidth="1.5" />
               <rect x="642" y="26" width="76" height="154" rx="2" fill="none" stroke="#ffffff" strokeWidth="1.5" opacity="0.85" />
               <line x1="642" y1="103" x2="718" y2="103" stroke="#ffffff" strokeWidth="1.5" opacity="0.85" />
@@ -1010,14 +1024,12 @@ export function SchoolMap({
               <text x="680" y="96" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="#9a3412">LAPANGAN</text>
               <text x="680" y="110" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="#9a3412">BASKET /</text>
               <text x="680" y="124" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="#9a3412">FUTSAL</text>
-
               <rect x="730" y="18" width="42" height="170" rx="4" fill="#e2e8f0" stroke="#94a3b8" strokeWidth="1.2" />
               {['P', 'A', 'R', 'K', 'I', 'R'].map((ch, i) => (
                 <text key={i} x="751" y={62 + i * 18} textAnchor="middle" fontSize="10" fontWeight="800" fill="#475569">
                   {ch}
                 </text>
               ))}
-
               {/* ZONA 2: GERBANG */}
               <g
                 filter="url(#bldgShadow)"
@@ -1042,7 +1054,6 @@ export function SchoolMap({
                 <text x="118" y="330" textAnchor="middle" fontSize="9.5" fontWeight="750" fill="#334155">POS</text>
                 <text x="118" y="343" textAnchor="middle" fontSize="9.5" fontWeight="750" fill="#334155">SATPAM</text>
               </g>
-
               {/* ZONA 3: BARIS TENGAH ATAS */}
               <g filter="url(#bldgShadow)">
                 <g
@@ -1059,7 +1070,6 @@ export function SchoolMap({
                 </g>
                 <rect x="698" y="247" width="76" height="66" rx="4" fill="#f1f5f9" stroke="#64748b" strokeWidth="1.6" />
                 <text x="736" y="284" textAnchor="middle" fontSize="10.5" fontWeight="750" fill="#475569">KM</text>
-
                 {[
                   { id: 'XIIMIPA1', label1: 'XII', label2: 'MIPA 1', x: 358 },
                   { id: 'XIIMIPA2', label1: 'XII', label2: 'MIPA 2', x: 426 },
@@ -1117,12 +1127,10 @@ export function SchoolMap({
                   );
                 })}
               </g>
-
               {/* ZONA 4: KOLOM KIRI */}
               <g filter="url(#bldgShadow)">
                 <rect x="26" y="366" width="90" height="270" rx="5" fill="#e2e8f0" stroke="#94a3b8" strokeWidth="1.3" />
                 <text x="71" y="504" textAnchor="middle" fontSize="11" fontWeight="750" fill="#475569">PARKIR</text>
-
                 <rect x="26" y="636" width="90" height="190" rx="5" fill="url(#gardenGrad)" stroke="#86efac" strokeWidth="1.4" />
                 {[[48, 668], [94, 682], [52, 785], [92, 796]].map(([tx, ty], i) => (
                   <g key={i}>
@@ -1131,10 +1139,8 @@ export function SchoolMap({
                   </g>
                 ))}
                 <text x="71" y="734" textAnchor="middle" fontSize="11" fontWeight="800" fill="#15803d">TAMAN</text>
-
                 <rect x="26" y="826" width="90" height="50" rx="5" fill="#ffe4e6" stroke="#fda4af" strokeWidth="1.4" />
                 <text x="71" y="855" textAnchor="middle" fontSize="10" fontWeight="800" fill="#be123c">POLIKLINIK</text>
-
                 <g
                   style={{ cursor: 'pointer' }}
                   onPointerDown={(e) => e.stopPropagation()}
@@ -1149,25 +1155,20 @@ export function SchoolMap({
                   <text x="170" y="454" textAnchor="middle" fontSize="9.5" fontWeight="750" fill="#334155">DEWAN-</text>
                   <text x="170" y="469" textAnchor="middle" fontSize="9.5" fontWeight="750" fill="#334155">TARA</text>
                 </g>
-
                 <rect x="132" y="520" width="76" height="44" rx="4" fill="#fef3c7" stroke="#fcd34d" strokeWidth="1.3" />
                 <text x="170" y="540" textAnchor="middle" fontSize="8.8" fontWeight="750" fill="#92400e">KOPERASI</text>
                 <text x="170" y="552" textAnchor="middle" fontSize="8.8" fontWeight="750" fill="#92400e">SEKOLAH</text>
-
                 <rect x="132" y="576" width="74" height="90" rx="4" fill="#ffffff" stroke="#94a3b8" strokeWidth="1.2" />
                 <text x="169" y="618" textAnchor="middle" fontSize="10" fontWeight="650" fill="#475569">R.</text>
                 <text x="169" y="632" textAnchor="middle" fontSize="10" fontWeight="650" fill="#475569">BK</text>
-
                 <rect x="132" y="666" width="74" height="86" rx="4" fill="#ffffff" stroke="#94a3b8" strokeWidth="1.2" />
                 <text x="169" y="704" textAnchor="middle" fontSize="9.2" fontWeight="650" fill="#475569">RUANG</text>
                 <text x="169" y="717" textAnchor="middle" fontSize="9.2" fontWeight="650" fill="#475569">KARAWI-</text>
                 <text x="169" y="730" textAnchor="middle" fontSize="9.2" fontWeight="650" fill="#475569">TAN</text>
-
                 <rect x="132" y="752" width="74" height="84" rx="4" fill="#ffffff" stroke="#94a3b8" strokeWidth="1.2" />
                 <text x="169" y="791" textAnchor="middle" fontSize="10" fontWeight="650" fill="#475569">RUANG</text>
                 <text x="169" y="805" textAnchor="middle" fontSize="10" fontWeight="650" fill="#475569">OSIS</text>
               </g>
-
               {/* ZONA 5: BLOK VERTIKAL GURU & X-9..X-5 */}
               <g filter="url(#bldgShadow)">
                 {[
@@ -1222,7 +1223,6 @@ export function SchoolMap({
                   );
                 })}
               </g>
-
               {/* ZONA 6: BLOK TENGAH */}
               <g filter="url(#bldgShadow)">
                 {[
@@ -1258,7 +1258,6 @@ export function SchoolMap({
                     </g>
                   );
                 })}
-
                 <g
                   style={{ cursor: 'pointer' }}
                   onPointerDown={(e) => e.stopPropagation()}
@@ -1272,16 +1271,13 @@ export function SchoolMap({
                     PERPUSTAKAAN
                   </text>
                 </g>
-
                 <rect x="354" y="582" width="132" height="68" rx="4" fill="url(#gardenGrad)" stroke="#86efac" strokeWidth="1.3" />
                 <text x="420" y="613" textAnchor="middle" fontSize="10" fontWeight="800" fill="#15803d">TAMAN</text>
                 <text x="420" y="627" textAnchor="middle" fontSize="10" fontWeight="800" fill="#15803d">BACA</text>
-
                 <rect x="486" y="582" width="132" height="68" rx="4" fill="url(#gardenGrad)" stroke="#86efac" strokeWidth="1.3" />
                 <circle cx="510" cy="605" r="8" fill="#4ade80" opacity="0.55" />
                 <circle cx="594" cy="632" r="9" fill="#4ade80" opacity="0.55" />
                 <text x="552" y="620" textAnchor="middle" fontSize="10" fontWeight="800" fill="#15803d">TAMAN</text>
-
                 {[
                   { id: '', l1: 'RUANG', l2: 'BK' },
                   { id: '', l1: 'RUANG', l2: 'BK' },
@@ -1319,7 +1315,6 @@ export function SchoolMap({
                     </g>
                   );
                 })}
-
                 {[
                   { id: 'XI1', lbl: 'XI - 1' },
                   { id: 'XI2', lbl: 'XI - 2' },
@@ -1353,7 +1348,6 @@ export function SchoolMap({
                     </g>
                   );
                 })}
-
                 {[
                   { id: 'XI4', lbl: 'XI - 4' },
                   { id: 'XI5', lbl: 'XI - 5' },
@@ -1387,7 +1381,6 @@ export function SchoolMap({
                     </g>
                   );
                 })}
-
                 {[
                   { id: 'XI12', lbl: 'XI - 12' },
                   { id: 'XI11', lbl: 'XI - 11' },
@@ -1422,7 +1415,6 @@ export function SchoolMap({
                   );
                 })}
               </g>
-
               {/* ZONA 7: SAYAP KANAN */}
               <g filter="url(#bldgShadow)">
                 {[
@@ -1487,10 +1479,8 @@ export function SchoolMap({
                     </g>
                   );
                 })}
-
                 <rect x="712" y="672" width="62" height="60" rx="4" fill="#f1f5f9" stroke="#94a3b8" strokeWidth="1.2" />
                 <text x="743" y="706" textAnchor="middle" fontSize="10" fontWeight="750" fill="#475569">KM</text>
-
                 {[
                   { lid: 'XIIIPS1', rid: 'XI7', l1: 'XII', l2: 'IPS 1', r: 'XI - 7', y: 758 },
                   { lid: 'XIIIPS2', rid: 'XI8', l1: 'XII', l2: 'IPS 2', r: 'XI - 8', y: 824 },
@@ -1552,11 +1542,9 @@ export function SchoolMap({
                     </g>
                   );
                 })}
-
                 <rect x="642" y="968" width="66" height="68" rx="4" fill="#f1f5f9" stroke="#94a3b8" strokeWidth="1.2" />
                 <text x="675" y="1006" textAnchor="middle" fontSize="9.8" fontWeight="750" fill="#475569">GUDANG</text>
               </g>
-
               {/* ZONA 8: HUTAN & KANTIN */}
               <g filter="url(#bldgShadow)">
                 <rect x="26" y="952" width="194" height="84" rx="6" fill="url(#gardenGrad)" stroke="#4ade80" strokeWidth="1.5" />
@@ -1568,10 +1556,8 @@ export function SchoolMap({
                 ))}
                 <text x="123" y="990" textAnchor="middle" fontSize="11" fontWeight="800" fill="#14532d">HUTAN</text>
                 <text x="123" y="1006" textAnchor="middle" fontSize="11" fontWeight="800" fill="#14532d">SEKOLAH</text>
-
                 <rect x="26" y="1052" width="208" height="48" rx="5" fill="#f1f5f9" stroke="#94a3b8" strokeWidth="1.3" />
                 <text x="130" y="1080" textAnchor="middle" fontSize="10.5" fontWeight="750" fill="#475569">KM</text>
-
                 <g
                   style={{ cursor: 'pointer' }}
                   onPointerDown={(e) => e.stopPropagation()}
@@ -1588,7 +1574,6 @@ export function SchoolMap({
                   <text x="698" y="1080" textAnchor="middle" fontSize="10.5" fontWeight="800" fill="#92400e">KANTIN</text>
                 </g>
               </g>
-
               {/* ================= 7 LABORATORIUM INTERAKTIF ================= */}
               {bookableLabs.map((l, idx) => {
                 const geo = getGeometry(l);
@@ -1613,7 +1598,6 @@ export function SchoolMap({
                     : counts[l.id || '']
                       ? `${counts[l.id!].available} alat tersedia`
                       : 'Tersedia';
-
                 return (
                   <g
                     key={l.id || l.laboratory_code}
@@ -1713,7 +1697,6 @@ export function SchoolMap({
                   </g>
                 );
               })}
-
               {/* ================= SOROTAN BERKEDIP DI RUANG KELAS PEMINJAM AKTIF ================= */}
               {Array.from(activeBorrowerClassKeys).map((clsKey) => {
                 const coord = CLASSROOM_COORDS[clsKey];
@@ -1742,15 +1725,14 @@ export function SchoolMap({
                   </g>
                 );
               })}
-
               {/* ================= VISUALISASI RUTE NAVIGASI KORIDOR ================= */}
               {navPolylineData && (
                 <g pointerEvents="none">
                   <polyline
                     points={navPolylineData.pointsStr}
                     fill="none"
-                    stroke="#2563eb"
-                    strokeWidth="4"
+                    stroke="#f97316"
+                    strokeWidth="4.5"
                     strokeLinecap="round"
                     strokeLinejoin="round"
                     strokeDasharray="9 5"
@@ -1768,20 +1750,18 @@ export function SchoolMap({
                     cx={navPolylineData.endPt.x}
                     cy={navPolylineData.endPt.y}
                     r={6.5}
-                    fill="#2563eb"
-                    stroke="#ffffff"
-                    strokeWidth="2.2"
+                    fill="#090d16"
+                    stroke="#f97316"
+                    strokeWidth="2.4"
                   />
                 </g>
               )}
-
               {/* ================= RUTE & KARTU ALAT AKTIF KE RUANG KELAS ================= */}
               {groupedLoansByClass.map(({ destKey, dest, loans: classLoans }) => {
                 const uniqueLabCodes = Array.from(new Set(classLoans.map((l) => l.fromLabCode)));
                 const primaryLoan = classLoans.find((l) => l.id === selectedLoanId) || classLoans[0];
                 const isGroupFocused = classLoans.some((l) => l.id === selectedLoanId);
                 const extraCount = classLoans.length - 1;
-
                 return (
                   <g key={`loan-group-${destKey}`}>
                     {uniqueLabCodes.map((labCode) => {
@@ -1796,7 +1776,6 @@ export function SchoolMap({
                             .map((p) => `${p.x},${p.y}`)
                             .join(' ')
                         : `${sx},${sy} ${dest.x},${dest.y}`;
-
                       return (
                         <g key={`route-${labCode}-${destKey}`}>
                           <polyline
@@ -1821,7 +1800,6 @@ export function SchoolMap({
                         </g>
                       );
                     })}
-
                     <g
                       transform={`translate(${dest.x - 58}, ${dest.y - 46})`}
                       className="laborrow-blink-room"
@@ -1887,14 +1865,14 @@ export function SchoolMap({
           }}
         >
           <span style={{ color: '#a1a1aa' }}>Klik ruangan/kelas mana saja di denah untuk mengatur rute navigasi.</span>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', fontSize: '11.5px', fontWeight: 600 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', fontSize: '11.5px', fontWeight: 600, flexWrap: 'wrap' }}>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', color: '#4ade80' }}>
               <i style={{ width: 9, height: 9, borderRadius: '50%', background: '#16a34a', display: 'inline-block' }} /> Titik Awal
             </span>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', color: '#60a5fa' }}>
-              <i style={{ width: 9, height: 9, borderRadius: '50%', background: '#2563eb', display: 'inline-block' }} /> Tujuan
-            </span>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', color: '#fb923c' }}>
+              <i style={{ width: 9, height: 9, borderRadius: '50%', background: '#f97316', display: 'inline-block' }} /> Tujuan
+            </span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', color: '#fed7aa' }}>
               <i style={{ width: 9, height: 9, borderRadius: '3px', background: '#ea580c', display: 'inline-block' }} /> Berkedip = Aktif Meminjam
             </span>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', color: '#f87171' }}>
@@ -1905,39 +1883,38 @@ export function SchoolMap({
       </div>
 
       {/* PANEL KANAN */}
-      <aside className="map-aside" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+      <aside className="map-aside" style={{ display: 'flex', flexDirection: 'column', gap: '14px', width: '100%', minWidth: 0 }}>
         <div
           className="card"
           style={{
             borderRadius: '16px',
             marginBottom: 0,
-            background: '#eff6ff',
-            border: '1.5px solid #93c5fd',
+            background: '#fff7ed',
+            border: '1.5px solid #fdba74',
             padding: '14px',
           }}
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-            <strong style={{ fontSize: '13px', color: '#1e3a8a', display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <Route size={16} color="#2563eb" /> Penunjuk Arah Sekolah (Maps)
+            <strong style={{ fontSize: '13px', color: '#090d16', display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <Route size={16} color="#ea580c" /> Penunjuk Arah Sekolah (Maps)
             </strong>
             <button
               type="button"
               onClick={() => setShowNavPath(!showNavPath)}
               style={{
-                border: '1px solid #93c5fd',
+                border: '1px solid #fdba74',
                 background: '#ffffff',
                 borderRadius: '6px',
                 padding: '2px 8px',
                 fontSize: '11px',
                 fontWeight: 700,
-                color: '#2563eb',
+                color: '#ea580c',
                 cursor: 'pointer',
               }}
             >
               {showNavPath ? 'Sembunyikan' : 'Tampilkan'}
             </button>
           </div>
-
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px', marginBottom: '8px' }}>
             {(['dijkstra', 'bfs'] as const).map((algo) => {
               const activeAlgo = algorithm === algo;
@@ -1950,13 +1927,13 @@ export function SchoolMap({
                     setNearestLabMessage(null);
                   }}
                   style={{
-                    padding: '5px 8px',
+                    padding: '6px 8px',
                     borderRadius: '7px',
                     fontSize: '11px',
                     fontWeight: 750,
-                    border: activeAlgo ? '1px solid #1d4ed8' : '1px solid #bfdbfe',
-                    background: activeAlgo ? '#2563eb' : '#ffffff',
-                    color: activeAlgo ? '#ffffff' : '#1e3a8a',
+                    border: activeAlgo ? '1px solid #ea580c' : '1px solid #fed7aa',
+                    background: activeAlgo ? '#ea580c' : '#ffffff',
+                    color: activeAlgo ? '#ffffff' : '#090d16',
                     cursor: 'pointer',
                   }}
                 >
@@ -1965,7 +1942,6 @@ export function SchoolMap({
               );
             })}
           </div>
-
           <button
             type="button"
             onClick={findNearestEmptyLabFromStart}
@@ -1974,9 +1950,9 @@ export function SchoolMap({
               marginBottom: '10px',
               padding: '7px 10px',
               borderRadius: '8px',
-              border: '1px solid #16a34a',
-              background: '#dcfce7',
-              color: '#15803d',
+              border: '1px solid #090d16',
+              background: '#090d16',
+              color: '#fb923c',
               fontSize: '11.5px',
               fontWeight: 750,
               cursor: 'pointer',
@@ -1988,7 +1964,6 @@ export function SchoolMap({
           >
             <Compass size={14} /> Cari Lab Kosong Terdekat ({algorithm === 'bfs' ? 'BFS' : 'Dijkstra'})
           </button>
-
           {nearestLabMessage && (
             <div
               style={{
@@ -2005,7 +1980,6 @@ export function SchoolMap({
               {nearestLabMessage}
             </div>
           )}
-
           <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: '8px', alignItems: 'center' }}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
               <div>
@@ -2065,19 +2039,18 @@ export function SchoolMap({
                   </optgroup>
                 </select>
               </div>
-
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '3px' }}>
-                  <span style={{ fontSize: '11px', fontWeight: 700, color: '#1d4ed8', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                    <i style={{ width: 8, height: 8, borderRadius: '50%', background: '#2563eb', display: 'inline-block' }} /> Tujuan:
+                  <span style={{ fontSize: '11px', fontWeight: 700, color: '#c2410c', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                    <i style={{ width: 8, height: 8, borderRadius: '50%', background: '#ea580c', display: 'inline-block' }} /> Tujuan:
                   </span>
                   <button
                     type="button"
                     onClick={() => setMapClickTarget(mapClickTarget === 'end' ? 'none' : 'end')}
                     style={{
                       border: 'none',
-                      background: mapClickTarget === 'end' ? '#2563eb' : 'transparent',
-                      color: mapClickTarget === 'end' ? '#ffffff' : '#1d4ed8',
+                      background: mapClickTarget === 'end' ? '#ea580c' : 'transparent',
+                      color: mapClickTarget === 'end' ? '#ffffff' : '#c2410c',
                       borderRadius: '4px',
                       padding: '1px 6px',
                       fontSize: '10.5px',
@@ -2102,7 +2075,7 @@ export function SchoolMap({
                     width: '100%',
                     padding: '6px 8px',
                     borderRadius: '8px',
-                    border: '1px solid #93c5fd',
+                    border: '1px solid #fdba74',
                     fontSize: '12px',
                     fontWeight: 600,
                     background: '#ffffff',
@@ -2127,7 +2100,6 @@ export function SchoolMap({
                 </select>
               </div>
             </div>
-
             <button
               type="button"
               title="Tukar Titik Awal dan Tujuan"
@@ -2136,9 +2108,9 @@ export function SchoolMap({
                 width: 34,
                 height: 34,
                 borderRadius: '10px',
-                border: '1px solid #93c5fd',
+                border: '1px solid #fdba74',
                 background: '#ffffff',
-                color: '#2563eb',
+                color: '#ea580c',
                 display: 'grid',
                 placeItems: 'center',
                 cursor: 'pointer',
@@ -2148,15 +2120,14 @@ export function SchoolMap({
               <ArrowLeftRight size={15} />
             </button>
           </div>
-
           {navRoute && (
             <div
               style={{
                 marginTop: '10px',
                 paddingTop: '8px',
-                borderTop: '1px dashed #93c5fd',
+                borderTop: '1px dashed #fdba74',
                 fontSize: '11.5px',
-                color: '#1e3a8a',
+                color: '#431407',
                 lineHeight: 1.45,
               }}
             >
@@ -2164,7 +2135,7 @@ export function SchoolMap({
                 <strong>
                   Rute {algorithm === 'bfs' ? 'BFS' : 'Dijkstra'} ({navRoute.hopCount} segmen):
                 </strong>
-                <span style={{ fontWeight: 700, color: '#2563eb' }}>
+                <span style={{ fontWeight: 700, color: '#ea580c' }}>
                   ~{Math.max(5, Math.round(navRoute.totalDistance * 0.16))} m
                 </span>
               </div>
@@ -2238,7 +2209,6 @@ export function SchoolMap({
                       resolveLabNodeId(l.laboratory_code, l.name)
                     ).totalDistance;
                     const estM = Number.isFinite(distFromStart) ? Math.max(5, Math.round(distFromStart * 0.16)) : null;
-
                     return (
                       <button
                         key={l.laboratory_code}
@@ -2280,7 +2250,6 @@ export function SchoolMap({
                   })}
               </div>
             </div>
-
             {active && (
               <div
                 className="card"
@@ -2338,7 +2307,6 @@ export function SchoolMap({
                 <p style={{ marginTop: '2px' }}>
                   {active.laboratory_code} · Kapasitas {active.capacity || 40} orang
                 </p>
-
                 {isLabUnavailable(active) && (
                   <div
                     style={{
@@ -2359,7 +2327,6 @@ export function SchoolMap({
                     </span>
                   </div>
                 )}
-
                 {getActiveScheduleForLab(active) && (
                   <div style={{ background: '#fff7ed', border: '1px solid #fed7aa', borderRadius: '10px', padding: '10px', margin: '10px 0', fontSize: '12px' }}>
                     <strong style={{ color: '#c2410c', display: 'block' }}>
@@ -2374,7 +2341,6 @@ export function SchoolMap({
                     <small style={{ color: '#9a3412' }}>{getActiveScheduleForLab(active)!.timeRange}</small>
                   </div>
                 )}
-
                 {counts[active.id || ''] && (
                   <div className="mini-stats">
                     {Object.entries({
@@ -2390,7 +2356,6 @@ export function SchoolMap({
                     ))}
                   </div>
                 )}
-
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '12px' }}>
                   {!isLabUnavailable(active) && (
                     <Link className="button primary" style={{ width: '100%' }} href={'/app/book-lab?lab=' + (active.id || '')}>
@@ -2401,7 +2366,6 @@ export function SchoolMap({
                     <Package size={16} /> Pinjam alat dari lab ini
                   </Link>
                 </div>
-
                 {edit && active.id && (
                   <>
                     <hr />

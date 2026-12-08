@@ -1,5 +1,4 @@
 'use client';
-
 import { useEffect, useRef, useState } from 'react';
 import { SchoolMap, type MapLoanTrack, type MapScheduleTrack } from './map';
 
@@ -22,16 +21,19 @@ export function ScaledSchoolMap({
   loanTracks,
   scheduleTracks,
   nativeWidth = 1480,
-  maxHeight = 500,
+  maxHeight = 520,
 }: ScaledSchoolMapProps) {
   const outerRef = useRef<HTMLDivElement | null>(null);
   const innerRef = useRef<HTMLDivElement | null>(null);
   const [scale, setScale] = useState(0.45);
-  const [boxHeight, setBoxHeight] = useState(500);
+  const [boxHeight, setBoxHeight] = useState(520);
+  const [isMobile, setIsMobile] = useState(false);
 
   useEffect(() => {
     const updateScale = () => {
-      if (!outerRef.current || !innerRef.current) return;
+      const mobile = window.innerWidth <= 960;
+      setIsMobile(mobile);
+      if (mobile || !outerRef.current || !innerRef.current) return;
       const availableWidth = outerRef.current.clientWidth;
       if (!availableWidth) return;
       const naturalHeight = innerRef.current.scrollHeight || 1050;
@@ -41,18 +43,31 @@ export function ScaledSchoolMap({
       setScale(nextScale);
       setBoxHeight(Math.min(maxHeight, Math.ceil(naturalHeight * nextScale)));
     };
-
     updateScale();
     const ro = new ResizeObserver(updateScale);
     if (outerRef.current) ro.observe(outerRef.current);
     if (innerRef.current) ro.observe(innerRef.current);
     window.addEventListener('resize', updateScale);
-
     return () => {
       ro.disconnect();
       window.removeEventListener('resize', updateScale);
     };
   }, [nativeWidth, maxHeight]);
+
+  // Di HP tampilkan langsung SchoolMap responsif penuh tanpa pengecilan skala paksa
+  if (isMobile) {
+    return (
+      <SchoolMap
+        labs={labs}
+        image={image}
+        selected={selected}
+        edit={false}
+        counts={counts}
+        loanTracks={loanTracks}
+        scheduleTracks={scheduleTracks}
+      />
+    );
+  }
 
   return (
     <div
@@ -62,8 +77,8 @@ export function ScaledSchoolMap({
         height: `${boxHeight}px`,
         overflow: 'hidden',
         borderRadius: '14px',
-        border: '1px solid #e2e8f0',
-        background: '#111317',
+        border: '1px solid #27272a',
+        background: '#090d16',
         display: 'flex',
         justifyContent: 'center',
         alignItems: 'stretch',
@@ -97,7 +112,7 @@ export function ScaledSchoolMap({
             .scaled-school-map-inner > * > *:first-child {
               display: flex !important;
               flex-direction: column !important;
-              background-color: #111317 !important;
+              background-color: #090d16 !important;
               overflow: hidden !important;
             }
             .scaled-school-map-inner > * > *:first-child > *:nth-child(2) {
@@ -105,7 +120,7 @@ export function ScaledSchoolMap({
               display: flex !important;
               align-items: center !important;
               justify-content: center !important;
-              background-color: #111317 !important;
+              background-color: #090d16 !important;
               padding: 16px !important;
             }
             .scaled-school-map-inner > * > *:first-child > *:nth-child(2) > * {

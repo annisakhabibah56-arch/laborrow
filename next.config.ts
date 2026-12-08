@@ -1,4 +1,8 @@
-import type { NextConfig } from 'next';
-const config: NextConfig = { distDir: '.next-coursework', poweredByHeader: false, experimental: { serverActions: { bodySizeLimit: '12mb' } } };
-export default config;
+import type { NextConfig } from "next";
 
+const nextConfig: NextConfig = {
+  distDir: process.env.VERCEL ? ".next" : ".next-coursework",
+  // biarkan konfigurasi Anda yang lainnya tetap di bawah ini
+};
+
+export default nextConfig;

@@ -1,15 +1,15 @@
 'use client';
+
 import { useEffect, useRef, useState } from 'react';
 import { SchoolMap, type MapLoanTrack, type MapScheduleTrack } from './map';
-import type { Lab } from '@/lib/map-data';
 
 type ScaledSchoolMapProps = {
-  labs: Lab[];
+  labs: any[];
   image?: string;
   selected?: string;
-  counts?: Record<string, { items: number; available: number; borrowed: number; unavailable: number }>;
-  loanTracks?: MapLoanTrack[];
-  scheduleTracks?: MapScheduleTrack[];
+  counts: Record<string, { items: number; available: number; borrowed: number; unavailable: number }>;
+  loanTracks: MapLoanTrack[];
+  scheduleTracks: MapScheduleTrack[];
   nativeWidth?: number;
   maxHeight?: number;
 };
@@ -18,30 +18,23 @@ export function ScaledSchoolMap({
   labs,
   image,
   selected,
-  counts = {},
-  loanTracks = [],
-  scheduleTracks = [],
+  counts,
+  loanTracks,
+  scheduleTracks,
   nativeWidth = 1480,
-  maxHeight = 560,
+  maxHeight = 500,
 }: ScaledSchoolMapProps) {
   const outerRef = useRef<HTMLDivElement | null>(null);
   const innerRef = useRef<HTMLDivElement | null>(null);
-  const [isMobile, setIsMobile] = useState(false);
-  const [scale, setScale] = useState(0.5);
-  const [boxHeight, setBoxHeight] = useState(520);
+  const [scale, setScale] = useState(0.45);
+  const [boxHeight, setBoxHeight] = useState(500);
 
   useEffect(() => {
     const updateScale = () => {
-      if (!outerRef.current) return;
+      if (!outerRef.current || !innerRef.current) return;
       const availableWidth = outerRef.current.clientWidth;
       if (!availableWidth) return;
-
-      const mobile = window.innerWidth <= 860;
-      setIsMobile(mobile);
-
-      if (mobile || !innerRef.current) return;
-
-      const naturalHeight = innerRef.current.scrollHeight || 960;
+      const naturalHeight = innerRef.current.scrollHeight || 1050;
       const scaleByWidth = availableWidth / nativeWidth;
       const scaleByHeight = maxHeight / naturalHeight;
       const nextScale = Math.min(scaleByWidth, scaleByHeight);
@@ -54,27 +47,12 @@ export function ScaledSchoolMap({
     if (outerRef.current) ro.observe(outerRef.current);
     if (innerRef.current) ro.observe(innerRef.current);
     window.addEventListener('resize', updateScale);
+
     return () => {
       ro.disconnect();
       window.removeEventListener('resize', updateScale);
     };
   }, [nativeWidth, maxHeight]);
-
-  if (isMobile) {
-    return (
-      <div ref={outerRef} style={{ width: '100%' }}>
-        <SchoolMap
-          labs={labs}
-          image={image}
-          selected={selected}
-          edit={false}
-          counts={counts}
-          loanTracks={loanTracks}
-          scheduleTracks={scheduleTracks}
-        />
-      </div>
-    );
-  }
 
   return (
     <div
@@ -130,6 +108,10 @@ export function ScaledSchoolMap({
               background-color: #111317 !important;
               padding: 16px !important;
             }
+            .scaled-school-map-inner > * > *:first-child > *:nth-child(2) > * {
+              transform: scale(1.28) !important;
+              transform-origin: center center !important;
+            }
           `}</style>
           <SchoolMap
             labs={labs}
@@ -145,5 +127,3 @@ export function ScaledSchoolMap({
     </div>
   );
 }
-
-export default ScaledSchoolMap;

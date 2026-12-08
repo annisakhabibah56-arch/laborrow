@@ -1,6 +1,3 @@
-'use client';
-
-import { useState } from 'react';
 import Link from 'next/link';
 import {
   FlaskConical,
@@ -20,8 +17,6 @@ import {
   User,
   LogOut,
   DoorOpen,
-  Menu,
-  X,
 } from 'lucide-react';
 import { logout } from '@/app/actions';
 
@@ -44,11 +39,11 @@ export function isHistoryManager(user?: { role?: string; email?: string; class_n
   return false;
 }
 
-export function Brand({ onClick }: { onClick?: () => void }) {
+export function Brand() {
   return (
-    <Link href="/" className="brand" onClick={onClick}>
+    <Link href="/" className="brand">
       <span className="brand-icon">
-        <FlaskConical size={22} />
+        <FlaskConical size={23} />
       </span>
       <span>
         LABORROW<small>SMART LABORATORY PLATFORM</small>
@@ -69,7 +64,7 @@ export function PublicNav({ user }: { user?: { name: string; role: string } | nu
         <Link href="/school-map">Denah sekolah</Link>
       </nav>
       {user ? (
-        <div className="public-user-actions">
+        <div className="actions" style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
           <Link
             href="/app/profile"
             style={{
@@ -80,21 +75,21 @@ export function PublicNav({ user }: { user?: { name: string; role: string } | nu
               borderRadius: '999px',
               background: '#18181b',
               border: '1px solid #3f3f46',
-              fontSize: '0.82rem',
+              fontSize: '0.85rem',
               fontWeight: 600,
               color: '#f4f4f5',
             }}
           >
             <span
               style={{
-                width: 22,
-                height: 22,
+                width: 24,
+                height: 24,
                 borderRadius: '50%',
                 background: '#f97316',
                 color: '#090d16',
                 display: 'grid',
                 placeItems: 'center',
-                fontSize: '0.7rem',
+                fontSize: '0.72rem',
                 fontWeight: 800,
               }}
             >
@@ -105,7 +100,7 @@ export function PublicNav({ user }: { user?: { name: string; role: string } | nu
             </span>
           </Link>
           <Link className="button primary" href="/app/dashboard">
-            <LayoutDashboard size={15} /> Dashboard
+            <LayoutDashboard size={16} /> Dashboard
           </Link>
           <form action={logout}>
             <button
@@ -114,8 +109,8 @@ export function PublicNav({ user }: { user?: { name: string; role: string } | nu
               style={{
                 display: 'grid',
                 placeItems: 'center',
-                width: 36,
-                height: 36,
+                width: 38,
+                height: 38,
                 borderRadius: '10px',
                 background: '#18181b',
                 border: '1px solid #3f3f46',
@@ -123,7 +118,7 @@ export function PublicNav({ user }: { user?: { name: string; role: string } | nu
                 cursor: 'pointer',
               }}
             >
-              <LogOut size={16} />
+              <LogOut size={17} />
             </button>
           </form>
         </div>
@@ -166,8 +161,6 @@ export function AppShell({
   section: string;
   children: React.ReactNode;
 }) {
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-
   const currentRole = user.role === 'murid' ? 'siswa' : user.role;
   const isTikTeacher = user.role === 'guru' && isHistoryManager(user);
   const displayRole = isTikTeacher ? 'Guru TIK' : roleLabel[user.role] || user.role;
@@ -177,88 +170,49 @@ export function AppShell({
     if ('managerOnly' in m && m.managerOnly && !allowManagerMenu) return false;
     return true;
   });
-
   return (
     <div className="app-shell">
-      {mobileMenuOpen && (
-        <div
-          className="sidebar-backdrop"
-          onClick={() => setMobileMenuOpen(false)}
-          aria-hidden="true"
-        />
-      )}
-
-      <aside className={`sidebar ${mobileMenuOpen ? 'open' : ''}`}>
-        <div className="sidebar-head-row">
-          <Brand onClick={() => setMobileMenuOpen(false)} />
-          <button
-            type="button"
-            className="sidebar-close-btn"
-            aria-label="Tutup menu navigasi"
-            onClick={() => setMobileMenuOpen(false)}
-          >
-            <X size={18} />
-          </button>
-        </div>
-
+      <aside className="sidebar">
+        <Brand />
         <div className="school-label">
           <span className="school-mark">LB</span>
           <span>
             Laboratorium Sekolah<small>Tahun ajaran aktif</small>
           </span>
         </div>
-
         <small className="nav-caption">WORKSPACE · {displayRole.toUpperCase()}</small>
         <nav>
           {visibleMenu.map((m) => (
-            <Link
-              className={section === m.slug ? 'active' : ''}
-              href={'/app/' + m.slug}
-              key={m.slug}
-              onClick={() => setMobileMenuOpen(false)}
-            >
-              <m.icon size={18} />
+            <Link className={section === m.slug ? 'active' : ''} href={'/app/' + m.slug} key={m.slug}>
+              <m.icon size={19} />
               {m.label}
             </Link>
           ))}
         </nav>
-
         <div className="sidebar-foot">
           <span className="avatar">{user.name.slice(0, 2).toUpperCase()}</span>
-          <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          <span>
             {user.name}
             <small>{displayRole}</small>
           </span>
           <form action={logout}>
-            <button aria-label="Keluar" title="Keluar">
+            <button aria-label="Keluar">
               <LogOut size={18} />
             </button>
           </form>
         </div>
       </aside>
-
       <div className="app-body">
         <header className="app-topbar">
-          <div className="topbar-left">
-            <button
-              type="button"
-              className="mobile-menu-btn"
-              aria-label="Buka menu navigasi"
-              onClick={() => setMobileMenuOpen(true)}
-            >
-              <Menu size={20} />
-            </button>
-            <span className="topbar-breadcrumb">
-              Workspace <span className="muted">/ {menu.find((m) => m.slug === section)?.label}</span>
-            </span>
-          </div>
-
+          <span>
+            Workspace <span className="muted">/ {menu.find((m) => m.slug === section)?.label}</span>
+          </span>
           <div className="actions">
             <span className="school-badge">SMART LABORATORY</span>
-            <Link aria-label="Notifikasi" href="/app/notifications" style={{ display: 'grid', placeItems: 'center' }}>
-              <Bell size={19} />
+            <Link aria-label="Notifikasi" href="/app/notifications">
+              <Bell size={20} />
             </Link>
-            <Link className="avatar" href="/app/profile" title={user.name}>
+            <Link className="avatar" href="/app/profile">
               {user.name.slice(0, 2).toUpperCase()}
             </Link>
           </div>

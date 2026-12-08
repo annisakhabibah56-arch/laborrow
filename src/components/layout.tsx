@@ -19,6 +19,7 @@ import {
   DoorOpen,
 } from 'lucide-react';
 import { logout } from '@/app/actions';
+import { MobileDrawer } from './mobile-drawer';
 
 const roleLabel: Record<string, string> = {
   admin: 'Admin',
@@ -28,13 +29,18 @@ const roleLabel: Record<string, string> = {
   murid: 'Murid',
 };
 
-export function isHistoryManager(user?: { role?: string; email?: string; class_name?: string; name?: string } | null): boolean {
+export function isHistoryManager(
+  user?: { role?: string; email?: string; class_name?: string; name?: string } | null
+): boolean {
   if (!user) return false;
   if (user.role === 'admin' || user.role === 'petugas') return true;
   if (user.role === 'guru') {
     const email = String(user.email || '').toLowerCase();
     const info = `${user.class_name || ''} ${user.name || ''}`.toLowerCase();
-    return /\.(gurutik|guruinformatika|gurukomputer)@/.test(email) || /\b(tik|informatika|komputer)\b/.test(info);
+    return (
+      /\.(gurutik|guruinformatika|gurukomputer)@/.test(email) ||
+      /\b(tik|informatika|komputer)\b/.test(info)
+    );
   }
   return false;
 }
@@ -54,79 +60,93 @@ export function Brand() {
 
 export function PublicNav({ user }: { user?: { name: string; role: string } | null }) {
   const displayRole = user ? roleLabel[user.role] || user.role : '';
+
+  const navLinks = (
+    <>
+      <Link href="/">Beranda</Link>
+      <Link href="/about">Tentang</Link>
+      <Link href="/catalog">Katalog alat</Link>
+      <Link href="/school-map">Denah sekolah</Link>
+    </>
+  );
+
+  const authActions = user ? (
+    <div className="actions" style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+      <Link
+        href="/app/profile"
+        style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: '0.45rem',
+          padding: '0.35rem 0.75rem',
+          borderRadius: '999px',
+          background: '#18181b',
+          border: '1px solid #3f3f46',
+          fontSize: '0.85rem',
+          fontWeight: 600,
+          color: '#f4f4f5',
+        }}
+      >
+        <span
+          style={{
+            width: 24,
+            height: 24,
+            borderRadius: '50%',
+            background: '#f97316',
+            color: '#090d16',
+            display: 'grid',
+            placeItems: 'center',
+            fontSize: '0.72rem',
+            fontWeight: 800,
+          }}
+        >
+          {user.name.slice(0, 2).toUpperCase()}
+        </span>
+        <span>
+          {user.name.split(' ')[0]} · <small style={{ color: '#fb923c' }}>{displayRole}</small>
+        </span>
+      </Link>
+      <Link className="button primary" href="/app/dashboard">
+        <LayoutDashboard size={16} /> Dashboard
+      </Link>
+      <form action={logout}>
+        <button
+          aria-label="Keluar"
+          title="Keluar"
+          style={{
+            display: 'grid',
+            placeItems: 'center',
+            width: 38,
+            height: 38,
+            borderRadius: '10px',
+            background: '#18181b',
+            border: '1px solid #3f3f46',
+            color: '#f97316',
+            cursor: 'pointer',
+          }}
+        >
+          <LogOut size={17} />
+        </button>
+      </form>
+    </div>
+  ) : (
+    <Link className="button primary" href="/login">
+      Masuk/Daftar
+    </Link>
+  );
+
   return (
     <header className="public-nav">
       <Brand />
-      <nav>
-        <Link href="/">Beranda</Link>
-        <Link href="/about">Tentang</Link>
-        <Link href="/catalog">Katalog alat</Link>
-        <Link href="/school-map">Denah sekolah</Link>
-      </nav>
-      {user ? (
-        <div className="actions" style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-          <Link
-            href="/app/profile"
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '0.45rem',
-              padding: '0.35rem 0.75rem',
-              borderRadius: '999px',
-              background: '#18181b',
-              border: '1px solid #3f3f46',
-              fontSize: '0.85rem',
-              fontWeight: 600,
-              color: '#f4f4f5',
-            }}
-          >
-            <span
-              style={{
-                width: 24,
-                height: 24,
-                borderRadius: '50%',
-                background: '#f97316',
-                color: '#090d16',
-                display: 'grid',
-                placeItems: 'center',
-                fontSize: '0.72rem',
-                fontWeight: 800,
-              }}
-            >
-              {user.name.slice(0, 2).toUpperCase()}
-            </span>
-            <span>
-              {user.name.split(' ')[0]} · <small style={{ color: '#fb923c' }}>{displayRole}</small>
-            </span>
-          </Link>
-          <Link className="button primary" href="/app/dashboard">
-            <LayoutDashboard size={16} /> Dashboard
-          </Link>
-          <form action={logout}>
-            <button
-              aria-label="Keluar"
-              title="Keluar"
-              style={{
-                display: 'grid',
-                placeItems: 'center',
-                width: 38,
-                height: 38,
-                borderRadius: '10px',
-                background: '#18181b',
-                border: '1px solid #3f3f46',
-                color: '#f97316',
-                cursor: 'pointer',
-              }}
-            >
-              <LogOut size={17} />
-            </button>
-          </form>
-        </div>
-      ) : (
-        <Link className="button primary" href="/login">
-          Masuk/Daftar
-        </Link>
-      )}
+      <nav className="desktop-only-nav">{navLinks}</nav>
+      <div className="desktop-only-actions">{authActions}</div>
+
+      <div className="mobile-nav-trigger">
+        <MobileDrawer title="NAVIGASI" subtitle="LABORROW">
+          <div className="mobile-drawer-links">{navLinks}</div>
+          <div className="mobile-drawer-footer">{authActions}</div>
+        </MobileDrawer>
+      </div>
     </header>
   );
 }
@@ -165,15 +185,48 @@ export function AppShell({
   const isTikTeacher = user.role === 'guru' && isHistoryManager(user);
   const displayRole = isTikTeacher ? 'Guru TIK' : roleLabel[user.role] || user.role;
   const allowManagerMenu = isHistoryManager(user);
+
   const visibleMenu = menu.filter((m) => {
     if (!m.roles.includes(currentRole)) return false;
     if ('managerOnly' in m && m.managerOnly && !allowManagerMenu) return false;
     return true;
   });
+
+  const menuList = visibleMenu.map((m) => (
+    <Link className={section === m.slug ? 'active' : ''} href={'/app/' + m.slug} key={m.slug}>
+      <m.icon size={19} />
+      {m.label}
+    </Link>
+  ));
+
+  const userFooter = (
+    <div className="sidebar-foot">
+      <span className="avatar">{user.name.slice(0, 2).toUpperCase()}</span>
+      <span>
+        {user.name}
+        <small>{displayRole}</small>
+      </span>
+      <form action={logout}>
+        <button aria-label="Keluar" title="Keluar">
+          <LogOut size={18} />
+        </button>
+      </form>
+    </div>
+  );
+
   return (
     <div className="app-shell">
       <aside className="sidebar">
-        <Brand />
+        <div className="sidebar-mobile-bar">
+          <Brand />
+          <div className="mobile-nav-trigger">
+            <MobileDrawer title={`WORKSPACE · ${displayRole.toUpperCase()}`} subtitle={user.name}>
+              <nav className="mobile-drawer-nav">{menuList}</nav>
+              {userFooter}
+            </MobileDrawer>
+          </div>
+        </div>
+
         <div className="school-label">
           <span className="school-mark">LB</span>
           <span>
@@ -181,27 +234,10 @@ export function AppShell({
           </span>
         </div>
         <small className="nav-caption">WORKSPACE · {displayRole.toUpperCase()}</small>
-        <nav>
-          {visibleMenu.map((m) => (
-            <Link className={section === m.slug ? 'active' : ''} href={'/app/' + m.slug} key={m.slug}>
-              <m.icon size={19} />
-              {m.label}
-            </Link>
-          ))}
-        </nav>
-        <div className="sidebar-foot">
-          <span className="avatar">{user.name.slice(0, 2).toUpperCase()}</span>
-          <span>
-            {user.name}
-            <small>{displayRole}</small>
-          </span>
-          <form action={logout}>
-            <button aria-label="Keluar">
-              <LogOut size={18} />
-            </button>
-          </form>
-        </div>
+        <nav className="desktop-sidebar-nav">{menuList}</nav>
+        <div className="desktop-sidebar-foot">{userFooter}</div>
       </aside>
+
       <div className="app-body">
         <header className="app-topbar">
           <span>

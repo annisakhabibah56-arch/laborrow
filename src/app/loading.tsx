@@ -1,0 +1,1 @@
+export default function Loading(){return <main className="page-width"><div className="skeleton"/><div className="grid three">{[1,2,3].map(i=><div key={i} className="skeleton"/>)}</div><p role="status">Memuat data…</p></main>;}

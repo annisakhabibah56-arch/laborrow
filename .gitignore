@@ -1,0 +1,9 @@
+node_modules/
+.next/
+.next-release/
+.env*
+!.env.example
+*.tsbuildinfo
+.openai/local*
+
+.next-coursework/

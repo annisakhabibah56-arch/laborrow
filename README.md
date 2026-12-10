@@ -1,6 +1,6 @@
 # LABORROW — Smart Laboratory Platform
 
-Aplikasi web manajemen peminjaman alat dan ruang laboratorium sekolah berbasis peran (*Role-Based Access Control*), dengan studi kasus **SMA Negeri 1 Lamongan**.
+Aplikasi web manajemen peminjaman alat dan ruang laboratorium sekolah berbasis peran (*Role-Based Access Control*)
 Proyek Akhir Mata Kuliah **Struktur Data** · S1 Pendidikan Teknologi Informasi, Universitas Negeri Surabaya.
 
 🌐 **Live Aplikasi (Vercel):** [https://laborrow.vercel.app](https://laborrow.vercel.app)

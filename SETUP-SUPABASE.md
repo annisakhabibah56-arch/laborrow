@@ -140,3 +140,4 @@ Sebagai contoh, jalankan setiap jam. Untuk uji coba, perintah di atas juga dapat
 | Unggah foto ditolak | Migrasi 003 belum dijalankan, atau berkas lebih dari 5 MB, atau bukan JPEG/PNG/WebP. |
 | Akun tidak bisa mengelola laboratorium | Peran belum `laboran`/`admin`, atau `responsible_user_id` laboratorium belum diisi. |
 
+

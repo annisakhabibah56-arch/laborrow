@@ -139,3 +139,4 @@ Sebagai contoh, jalankan setiap jam. Untuk uji coba, perintah di atas juga dapat
 | Email konfirmasi tidak datang | Layanan email bawaan Supabase dibatasi jumlah kirimnya. Matikan **Confirm email** untuk uji coba atau pasang SMTP sendiri. |
 | Unggah foto ditolak | Migrasi 003 belum dijalankan, atau berkas lebih dari 5 MB, atau bukan JPEG/PNG/WebP. |
 | Akun tidak bisa mengelola laboratorium | Peran belum `laboran`/`admin`, atau `responsible_user_id` laboratorium belum diisi. |
+
